@@ -23,6 +23,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          <Route path="/study-sets" component={StudySets} />
           <Route path="/study-sets/:groupId" component={StudySets} />
           <Route path="/flashcard-study/:groupId/:setNumber" component={FlashcardStudy} />
           <Route path="/review" component={Review} />
