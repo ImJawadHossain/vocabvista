@@ -1,0 +1,86 @@
+This web app is designed to help learners build their English vocabulary with Bangla support. The system organizes words into groups and automatically generates study sets. Learners can study flashcards, hear pronunciations, mark words as learned, and use a spaced-repetition system (SRS) to review at scientifically determined intervals.
+
+2) Key Features
+Vocabulary Groups
+
+Categories such as Admission Words, Spoken English, Easy, Medium, Advanced.
+
+Admin can create and manage groups.
+
+Study Sets
+
+Each group is divided into sets of 20 words.
+
+Sets are created automatically when vocabulary is uploaded.
+
+Flashcards
+
+Front: English word.
+
+Back: Bangla meaning + definition.
+
+Outside of card: Example sentence with the English word highlighted.
+
+Pronunciation button: Plays the word’s pronunciation.
+
+Learned button: Removes the word from the study set and moves it to a separate “Learned” folder.
+
+Spaced Repetition (Review)
+
+Words appear for review at intervals (e.g., 1 day, 3 days, 7 days, etc.) based on memory science.
+
+Learners get a daily list of words due for review.
+
+3) User Accounts
+
+Sign up and sign in with email 
+
+Each user’s progress is saved individually.
+
+Words marked as “Learned” are stored in the user’s personal folder.
+
+Review words are tracked per user with due dates.
+
+4) Admin Dashboard
+
+Add, edit, or delete groups.
+
+Upload vocabulary in bulk (CSV/Excel).
+
+System automatically splits words into sets of 20.
+
+Manage users and their progress.
+
+5) User Flow
+
+User signs up/logs in.
+
+User chooses a vocabulary group (e.g., Spoken English).
+
+User sees sets of 20 words.
+
+User opens a set and studies flashcards:
+
+Reads English word.
+
+Flips card to see Bangla meaning and definition.
+
+Reads example sentence with highlighted word.
+
+Plays pronunciation.
+
+Marks as Learned if ready.
+
+Learned words move to Learned Folder.
+
+Due words appear in the Review Folder based on SRS.
+
+6) Benefits
+
+Organized and easy-to-use vocabulary practice.
+
+Automatic set creation for smooth admin workflow.
+
+Learner-centered approach with tracking and spaced repetition.
+
+Simple yet powerful admin control.
