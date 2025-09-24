@@ -110,6 +110,7 @@ export class DatabaseStorage implements IStorage {
       pool: undefined, // Will use DATABASE_URL from environment
       createTableIfMissing: false, // Don't create table, sessions table already exists
       tableName: "sessions", // Use existing sessions table
+      ttl: 7 * 24 * 60 * 60, // 7 days session TTL in seconds
     });
   }
 
