@@ -1,10 +1,10 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import type { AuthUser } from "@shared/schema";
 
 export default function Navbar() {
-  const { user } = useAuth();
+  const { user, logoutMutation } = useAuth();
 
   return (
     <nav className="bg-card border-b border-border sticky top-0 z-50">
@@ -53,7 +53,8 @@ export default function Navbar() {
             </div>
             <Button 
               variant="secondary"
-              onClick={() => window.location.href = "/api/logout"}
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
               data-testid="button-logout"
             >
               <i className="fas fa-user-circle mr-2"></i>

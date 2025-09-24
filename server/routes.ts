@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth } from "./auth";
 import {
   insertVocabularyGroupSchema,
   insertVocabularyWordSchema,
@@ -15,25 +15,21 @@ import { Readable } from "stream";
 const upload = multer({ storage: multer.memoryStorage() });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
+  // Setup traditional authentication (Blueprint integration: javascript_auth_all_persistance)
+  setupAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+  // Middleware for protected routes
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ error: "Authentication required" });
     }
-  });
+    next();
+  };
 
   // Dashboard data
-  app.get('/api/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/dashboard', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardData = await storage.getUserDashboardData(userId);
       res.json(dashboardData);
     } catch (error) {
@@ -43,7 +39,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Vocabulary Groups
-  app.get('/api/vocabulary-groups', isAuthenticated, async (req, res) => {
+  app.get('/api/vocabulary-groups', requireAuth, async (req, res) => {
     try {
       const groups = await storage.getVocabularyGroups();
       res.json(groups);
@@ -53,7 +49,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/vocabulary-groups', isAuthenticated, async (req, res) => {
+  app.post('/api/vocabulary-groups', requireAuth, async (req, res) => {
     try {
       const validatedData = insertVocabularyGroupSchema.parse(req.body);
       const group = await storage.createVocabularyGroup(validatedData);
@@ -64,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/vocabulary-groups/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/vocabulary-groups/:id', requireAuth, async (req, res) => {
     try {
       const group = await storage.getVocabularyGroup(req.params.id);
       if (!group) {
@@ -77,7 +73,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/vocabulary-groups/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/vocabulary-groups/:id', requireAuth, async (req, res) => {
     try {
       await storage.deleteVocabularyGroup(req.params.id);
       res.json({ message: "Vocabulary group deleted successfully" });
@@ -88,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Vocabulary Words
-  app.get('/api/vocabulary-groups/:groupId/words', isAuthenticated, async (req, res) => {
+  app.get('/api/vocabulary-groups/:groupId/words', requireAuth, async (req, res) => {
     try {
       const words = await storage.getWordsByGroup(req.params.groupId);
       res.json(words);
@@ -98,7 +94,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/vocabulary-groups/:groupId/sets/:setNumber', isAuthenticated, async (req, res) => {
+  app.get('/api/vocabulary-groups/:groupId/sets/:setNumber', requireAuth, async (req, res) => {
     try {
       const { groupId, setNumber } = req.params;
       const words = await storage.getWordsByGroupAndSet(groupId, parseInt(setNumber));
@@ -110,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk upload CSV
-  app.post('/api/vocabulary-groups/:groupId/upload-csv', isAuthenticated, upload.single('csv'), async (req, res) => {
+  app.post('/api/vocabulary-groups/:groupId/upload-csv', requireAuth, upload.single('csv'), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No CSV file provided" });
@@ -169,9 +165,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User Progress
-  app.get('/api/user/progress/:wordId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/progress/:wordId', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const progress = await storage.getUserWordProgress(userId, req.params.wordId);
       res.json(progress);
     } catch (error) {
@@ -180,9 +176,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/user/progress', isAuthenticated, async (req: any, res) => {
+  app.post('/api/user/progress', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const progressData = { ...req.body, userId };
       const validatedData = insertUserWordProgressSchema.parse(progressData);
       const progress = await storage.upsertUserWordProgress(validatedData);
@@ -194,9 +190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Review system
-  app.get('/api/user/review', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/review', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const words = await storage.getWordsForReview(userId);
       res.json(words);
     } catch (error) {
@@ -206,9 +202,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Learned words
-  app.get('/api/user/learned', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/learned', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const words = await storage.getLearnedWords(userId);
       res.json(words);
     } catch (error) {
@@ -218,9 +214,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mark word as learned
-  app.post('/api/user/learn/:wordId', isAuthenticated, async (req: any, res) => {
+  app.post('/api/user/learn/:wordId', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { wordId } = req.params;
       
       const progressData = {
@@ -252,9 +248,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Study sessions
-  app.post('/api/study-sessions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/study-sessions', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const sessionData = { ...req.body, userId };
       const session = await storage.createStudySession(sessionData);
       res.json(session);
@@ -264,7 +260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/study-sessions/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/study-sessions/:id', requireAuth, async (req, res) => {
     try {
       const updatedSession = await storage.updateStudySession(req.params.id, req.body);
       res.json(updatedSession);

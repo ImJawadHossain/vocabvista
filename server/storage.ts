@@ -20,11 +20,20 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, lt, desc, asc } from "drizzle-orm";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
+
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
-  // User operations (mandatory for Replit Auth)
+  // User operations for traditional authentication  
   getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: UpsertUser): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Session store for authentication
+  sessionStore: session.Store;
   
   // Vocabulary Groups
   createVocabularyGroup(group: InsertVocabularyGroup): Promise<VocabularyGroup>;
@@ -68,6 +77,16 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(userData).returning();
+    return user;
+  }
+
   async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
@@ -81,6 +100,17 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  // Session store
+  sessionStore: session.Store;
+
+  constructor() {
+    this.sessionStore = new PostgresSessionStore({ 
+      pool: undefined, // Will use DATABASE_URL from environment
+      createTableIfMissing: false, // Don't create table, sessions table already exists
+      tableName: "sessions", // Use existing sessions table
+    });
   }
 
   // Vocabulary Groups
