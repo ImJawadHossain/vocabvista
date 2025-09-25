@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Volume2 } from "lucide-react";
 
 interface FlashcardProps {
   word: {
@@ -15,8 +16,8 @@ interface FlashcardProps {
 
 export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: FlashcardProps) {
   return (
-    <div className="flip-card w-full max-w-lg" data-testid="flashcard">
-      <div className={`flip-card-inner ${isFlipped ? 'flipped' : ''}`}>
+    <div className={`flip-card w-full max-w-lg ${isFlipped ? 'flipped' : ''}`} data-testid="flashcard">
+      <div className="flip-card-inner">
         {/* Front of Card */}
         <Card className="flip-card-front shadow-xl cursor-pointer relative" onClick={onFlip}>
           {/* Mic icon at top right */}
@@ -28,7 +29,7 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
             }}
             data-testid="button-pronunciation"
           >
-            <i className="fas fa-microphone text-primary text-sm"></i>
+            <Volume2 size={16} className="text-primary" />
           </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
@@ -51,7 +52,7 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
             }}
             data-testid="button-pronunciation"
           >
-            <i className="fas fa-microphone text-primary text-sm"></i>
+            <Volume2 size={16} className="text-primary" />
           </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">

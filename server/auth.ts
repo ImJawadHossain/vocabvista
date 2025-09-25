@@ -23,10 +23,28 @@ async function hashPassword(password: string) {
 }
 
 async function comparePasswords(supplied: string, stored: string) {
-  const [hashed, salt] = stored.split(".");
-  const hashedBuf = Buffer.from(hashed, "hex");
-  const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
+  try {
+    const parts = stored.split(".");
+    if (parts.length !== 2) return false;
+    
+    const [hashed, salt] = parts;
+    
+    // Validate hash and salt format
+    if (!hashed || !salt) return false;
+    if (hashed.length !== 128) return false; // 64 bytes = 128 hex chars
+    if (salt.length !== 32) return false;   // 16 bytes = 32 hex chars
+    
+    const hashedBuf = Buffer.from(hashed, "hex");
+    const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
+    
+    // Ensure buffers are the same length before comparison
+    if (hashedBuf.length !== suppliedBuf.length) return false;
+    
+    return timingSafeEqual(hashedBuf, suppliedBuf);
+  } catch (error) {
+    console.error("Error comparing passwords:", error);
+    return false;
+  }
 }
 
 export function setupAuth(app: Express) {
