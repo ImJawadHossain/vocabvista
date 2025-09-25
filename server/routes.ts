@@ -94,11 +94,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/vocabulary-groups/:groupId/sets/:setNumber', requireAuth, async (req, res) => {
+  app.get('/api/vocabulary-groups/:groupId/sets/:setNumber', requireAuth, async (req: any, res) => {
     try {
       const { groupId, setNumber } = req.params;
-      const words = await storage.getWordsByGroupAndSet(groupId, parseInt(setNumber));
-      res.json(words);
+      const userId = req.user.id;
+      
+      // Get all words in the set
+      const allWords = await storage.getWordsByGroupAndSet(groupId, parseInt(setNumber));
+      
+      // Get user's learned words to filter them out
+      const learnedWords = await storage.getLearnedWords(userId);
+      const learnedWordIds = new Set(learnedWords.map(w => w.id));
+      
+      // Filter out learned words
+      const wordsToStudy = allWords.filter(word => !learnedWordIds.has(word.id));
+      
+      res.json(wordsToStudy);
     } catch (error) {
       console.error("Error fetching study set:", error);
       res.status(500).json({ message: "Failed to fetch study set" });

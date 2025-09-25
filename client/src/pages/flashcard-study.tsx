@@ -41,11 +41,8 @@ export default function FlashcardStudy() {
     },
     onSuccess: (_, wordId) => {
       setLearnedWords(prev => new Set(Array.from(prev).concat(wordId)));
-      toast({
-        title: "Word Learned!",
-        description: "Word removed from this study set",
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/vocabulary-groups/${groupId}/sets/${setNumber}`] });
       
       // Move to next word or go back if this was the last word
       const filteredWords = (words as VocabularyWord[])?.filter(w => !learnedWords.has(w.id) && w.id !== wordId) || [];
