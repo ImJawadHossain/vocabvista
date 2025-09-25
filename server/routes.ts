@@ -247,6 +247,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Unlearn a word (remove from learned status)
+  app.delete('/api/user/learn/:wordId', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { wordId } = req.params;
+      
+      // Check if word is currently learned
+      const currentProgress = await storage.getUserWordProgress(userId, wordId);
+      if (!currentProgress || !currentProgress.isLearned) {
+        return res.status(400).json({ message: "Word is not currently learned" });
+      }
+
+      const progressData = {
+        userId,
+        wordId,
+        isLearned: false,
+        learnedAt: null,
+        reviewLevel: 0,
+        nextReviewDate: null,
+      };
+
+      const progress = await storage.upsertUserWordProgress(progressData);
+      
+      // Update user stats (decrease learned count)
+      const currentStats = await storage.getUserStats(userId);
+      if (currentStats && (currentStats.totalWordsLearned || 0) > 0) {
+        await storage.upsertUserStats({
+          ...currentStats,
+          totalWordsLearned: Math.max((currentStats.totalWordsLearned || 0) - 1, 0),
+          lastStudyDate: new Date(),
+        });
+      }
+
+      res.json(progress);
+    } catch (error) {
+      console.error("Error unmarking word as learned:", error);
+      res.status(500).json({ message: "Failed to unlearn word" });
+    }
+  });
+
   // Study sessions
   app.post('/api/study-sessions', requireAuth, async (req: any, res) => {
     try {

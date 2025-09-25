@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,15 @@ import { Link } from "wouter";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
 import type { DashboardData, LearnedWordData } from "@shared/schema";
 import Navbar from "@/components/navbar";
+import { Trash2 } from "lucide-react";
 
 export default function Progress() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
 
   const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useQuery({
@@ -26,6 +29,38 @@ export default function Progress() {
     queryKey: ["/api/user/learned"],
     enabled: !!user,
     retry: false,
+  });
+
+  const unlearnWordMutation = useMutation({
+    mutationFn: async (wordId: string) => {
+      await apiRequest("DELETE", `/api/user/learn/${wordId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Word Removed!",
+        description: "Word moved back to study sets",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/learned"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error as Error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/auth";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to remove word from learned collection",
+        variant: "destructive",
+      });
+    },
   });
 
   useEffect(() => {
@@ -245,9 +280,21 @@ export default function Progress() {
                       <h3 className="font-medium text-foreground" data-testid={`text-word-english-${wordData.id}`}>
                         {wordData.english}
                       </h3>
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
-                        Learned
-                      </span>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
+                          Learned
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => unlearnWordMutation.mutate(wordData.id)}
+                          disabled={unlearnWordMutation.isPending}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 h-6 w-6 p-0"
+                          data-testid={`button-remove-${wordData.id}`}
+                        >
+                          <Trash2 size={12} />
+                        </Button>
+                      </div>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2" data-testid={`text-word-bangla-${wordData.id}`}>
                       {wordData.bangla}
