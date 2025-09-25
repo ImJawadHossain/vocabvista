@@ -10,11 +10,20 @@ interface FlashcardProps {
     definition: string;
   };
   isFlipped: boolean;
+  reverseMode?: boolean;
   onFlip: () => void;
   onPronunciation: () => void;
 }
 
-export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: FlashcardProps) {
+export default function Flashcard({ word, isFlipped, reverseMode = false, onFlip, onPronunciation }: FlashcardProps) {
+  // Determine what to show on front and back based on reverse mode
+  const frontContent = reverseMode 
+    ? { text: word.bangla, label: "Bangla Meaning", testId: "text-word-bangla" }
+    : { text: word.english, label: "English Word", testId: "text-word-english" };
+    
+  const backContent = reverseMode
+    ? { text: word.english, label: "English Word", testId: "text-word-english", definition: word.definition }
+    : { text: word.bangla, label: "Bangla Meaning", testId: "text-word-bangla", definition: word.definition };
   return (
     <div className={`flip-card w-full max-w-lg ${isFlipped ? 'flipped' : ''}`} data-testid="flashcard">
       <div className="flip-card-inner">
@@ -33,10 +42,10 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
           </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
-              <span className="text-sm text-muted-foreground">English Word</span>
+              <span className="text-sm text-muted-foreground">{frontContent.label}</span>
             </div>
-            <h1 className="text-4xl font-bold text-foreground mb-6" data-testid="text-word-english">
-              {word.english}
+            <h1 className="text-4xl font-bold text-foreground mb-6" data-testid={frontContent.testId}>
+              {frontContent.text}
             </h1>
           </CardContent>
         </Card>
@@ -56,13 +65,13 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
           </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
-              <span className="text-sm text-muted-foreground">Bangla Meaning</span>
+              <span className="text-sm text-muted-foreground">{backContent.label}</span>
             </div>
-            <h2 className="text-2xl font-bold text-foreground mb-4" data-testid="text-word-bangla">
-              {word.bangla}
+            <h2 className="text-2xl font-bold text-foreground mb-4" data-testid={backContent.testId}>
+              {backContent.text}
             </h2>
             <div className="text-muted-foreground text-sm mb-6" data-testid="text-word-definition">
-              <strong>Definition:</strong> {word.definition}
+              <strong>Definition:</strong> {backContent.definition}
             </div>
           </CardContent>
         </Card>

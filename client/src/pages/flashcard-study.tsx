@@ -11,6 +11,9 @@ import Flashcard from "@/components/flashcard";
 import { playPronunciation } from "@/lib/speechSynthesis";
 import type { VocabularyWord } from "@shared/schema";
 import Navbar from "@/components/navbar";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Settings } from "lucide-react";
 
 export default function FlashcardStudy() {
   const { groupId, setNumber } = useParams<{ groupId: string; setNumber: string }>();
@@ -22,6 +25,9 @@ export default function FlashcardStudy() {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [learnedWords, setLearnedWords] = useState<Set<string>>(new Set());
+  const [reverseMode, setReverseMode] = useState(false);
+  const [showExample, setShowExample] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
 
   const { data: words, isLoading, error } = useQuery({
     queryKey: [`/api/vocabulary-groups/${groupId}/sets/${setNumber}`],
@@ -37,9 +43,24 @@ export default function FlashcardStudy() {
       setLearnedWords(prev => new Set(Array.from(prev).concat(wordId)));
       toast({
         title: "Word Learned!",
-        description: "Word moved to your learned collection",
+        description: "Word removed from this study set",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      
+      // Move to next word or go back if this was the last word
+      const filteredWords = (words as VocabularyWord[])?.filter(w => !learnedWords.has(w.id) && w.id !== wordId) || [];
+      if (filteredWords.length === 0) {
+        // No more words in this set
+        toast({
+          title: "Study Set Complete!",
+          description: "All words in this set have been learned.",
+        });
+        setLocation(`/study-sets/${groupId}`);
+      } else if (currentWordIndex >= filteredWords.length) {
+        // Current index is beyond the new filtered length, go to last word
+        setCurrentWordIndex(filteredWords.length - 1);
+        setIsFlipped(false);
+      }
     },
     onError: (error) => {
       if (isUnauthorizedError(error as Error)) {
@@ -111,18 +132,47 @@ export default function FlashcardStudy() {
     );
   }
 
-  const currentWord = (words as VocabularyWord[])[currentWordIndex];
-  const progress = ((currentWordIndex + 1) / ((words as VocabularyWord[])?.length || 1)) * 100;
+  // Filter out learned words from the current study session
+  const filteredWords = (words as VocabularyWord[])?.filter(w => !learnedWords.has(w.id)) || [];
+  
+  // Check if all words are learned
+  if (filteredWords.length === 0 && (words as VocabularyWord[])?.length > 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 to-accent/5">
+        <Navbar />
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center py-8">
+                <p className="text-xl font-semibold mb-4">🎉 Study Set Complete!</p>
+                <p className="text-muted-foreground mb-4">You've learned all words in this set!</p>
+                <Button 
+                  className="mt-4" 
+                  onClick={() => setLocation(`/study-sets/${groupId}`)}
+                  data-testid="button-back-sets"
+                >
+                  Back to Sets
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  const currentWord = filteredWords[currentWordIndex];
+  const progress = ((currentWordIndex + 1) / (filteredWords.length || 1)) * 100;
 
   const handleNextWord = () => {
-    if (currentWordIndex < ((words as VocabularyWord[])?.length || 1) - 1) {
+    if (currentWordIndex < filteredWords.length - 1) {
       setCurrentWordIndex(prev => prev + 1);
       setIsFlipped(false);
     } else {
       // Study session complete
       toast({
         title: "Study Session Complete!",
-        description: `You've studied all ${(words as VocabularyWord[])?.length || 0} words in this set.`,
+        description: `You've studied all ${filteredWords.length} words in this set.`,
       });
       setLocation(`/study-sets/${groupId}`);
     }
@@ -166,7 +216,6 @@ export default function FlashcardStudy() {
             onClick={handleExitStudy}
             data-testid="button-exit-study"
           >
-            <i className="fas fa-times mr-2"></i>
             Exit Study
           </Button>
           <div className="text-center">
@@ -174,10 +223,18 @@ export default function FlashcardStudy() {
               Study Set {setNumber}
             </h2>
             <p className="text-muted-foreground" data-testid="text-study-progress">
-              Word {currentWordIndex + 1} of {(words as VocabularyWord[])?.length || 0}
+              Word {currentWordIndex + 1} of {filteredWords.length}
             </p>
           </div>
           <div className="flex items-center space-x-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSettings(!showSettings)}
+              data-testid="button-settings"
+            >
+              <Settings size={16} />
+            </Button>
             <div className="bg-card border border-border rounded-lg px-3 py-2">
               <span className="text-sm text-muted-foreground">Learned: </span>
               <span className="font-medium text-foreground" data-testid="text-learned-count">
@@ -186,6 +243,39 @@ export default function FlashcardStudy() {
             </div>
           </div>
         </div>
+
+        {/* Settings Panel */}
+        {showSettings && (
+          <Card className="mb-6">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between space-x-8">
+                <div className="flex items-center space-x-3">
+                  <Switch
+                    id="reverse-mode"
+                    checked={reverseMode}
+                    onCheckedChange={setReverseMode}
+                    data-testid="switch-reverse-mode"
+                  />
+                  <Label htmlFor="reverse-mode" className="text-sm font-medium">
+                    Reverse Practice Mode
+                  </Label>
+                  <span className="text-xs text-muted-foreground">(Bangla → English)</span>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <Switch
+                    id="show-example"
+                    checked={showExample}
+                    onCheckedChange={setShowExample}
+                    data-testid="switch-show-example"
+                  />
+                  <Label htmlFor="show-example" className="text-sm font-medium">
+                    Show Example Sentence
+                  </Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Progress Bar */}
         <div className="w-full bg-card/50 rounded-full h-2 mb-8">
@@ -201,29 +291,32 @@ export default function FlashcardStudy() {
           <Flashcard
             word={currentWord}
             isFlipped={isFlipped}
+            reverseMode={reverseMode}
             onFlip={handleFlipCard}
             onPronunciation={handlePronunciation}
           />
         </div>
 
         {/* Example Sentence */}
-        <Card className="mb-6">
-          <CardContent className="p-6">
-            <div className="text-center">
-              <span className="text-sm text-muted-foreground block mb-2">Example Sentence</span>
-              <p 
-                className="text-lg text-foreground"
-                dangerouslySetInnerHTML={{
-                  __html: currentWord.exampleSentence.replace(
-                    new RegExp(`\\b${currentWord.english}\\b`, 'gi'),
-                    `<strong class="text-primary">${currentWord.english}</strong>`
-                  )
-                }}
-                data-testid="text-example-sentence"
-              />
-            </div>
-          </CardContent>
-        </Card>
+        {showExample && (
+          <Card className="mb-6">
+            <CardContent className="p-6">
+              <div className="text-center">
+                <span className="text-sm text-muted-foreground block mb-2">Example Sentence</span>
+                <p 
+                  className="text-lg text-foreground"
+                  dangerouslySetInnerHTML={{
+                    __html: currentWord.exampleSentence.replace(
+                      new RegExp(`\\b${currentWord.english}\\b`, 'gi'),
+                      `<strong class="text-primary">${currentWord.english}</strong>`
+                    )
+                  }}
+                  data-testid="text-example-sentence"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Action Buttons */}
         <div className="flex justify-center space-x-4">
@@ -249,8 +342,7 @@ export default function FlashcardStudy() {
             onClick={handleNextWord}
             data-testid="button-next-word"
           >
-            {currentWordIndex < ((words as VocabularyWord[])?.length || 1) - 1 ? "Next Word" : "Finish Set"}
-            <i className="fas fa-arrow-right ml-2"></i>
+            {currentWordIndex < filteredWords.length - 1 ? "Next Word" : "Finish Set"}
           </Button>
         </div>
       </div>
