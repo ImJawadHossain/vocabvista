@@ -37,11 +37,13 @@ export default function Navbar() {
                 Progress
               </a>
             </Link>
-            <Link href="/admin">
-              <a className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-admin">
-                Admin
-              </a>
-            </Link>
+            {(user as any)?.isAdmin && (
+              <Link href="/admin">
+                <a className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-admin">
+                  Admin
+                </a>
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center space-x-4">

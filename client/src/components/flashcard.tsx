@@ -18,7 +18,7 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
     <div className="flip-card w-full max-w-lg" data-testid="flashcard">
       <div className={`flip-card-inner ${isFlipped ? 'flipped' : ''}`}>
         {/* Front of Card */}
-        <Card className="flip-card-front shadow-xl">
+        <Card className="flip-card-front shadow-xl cursor-pointer" onClick={onFlip}>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
               <span className="text-sm text-muted-foreground">English Word</span>
@@ -38,7 +38,7 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
         </Card>
 
         {/* Back of Card */}
-        <Card className="flip-card-back shadow-xl">
+        <Card className="flip-card-back shadow-xl cursor-pointer" onClick={onFlip}>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
               <span className="text-sm text-muted-foreground">Bangla Meaning</span>
