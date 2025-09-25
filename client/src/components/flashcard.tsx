@@ -18,7 +18,18 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
     <div className="flip-card w-full max-w-lg" data-testid="flashcard">
       <div className={`flip-card-inner ${isFlipped ? 'flipped' : ''}`}>
         {/* Front of Card */}
-        <Card className="flip-card-front shadow-xl cursor-pointer" onClick={onFlip}>
+        <Card className="flip-card-front shadow-xl cursor-pointer relative" onClick={onFlip}>
+          {/* Mic icon at top right */}
+          <div 
+            className="absolute top-4 right-4 w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-primary/20 transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPronunciation();
+            }}
+            data-testid="button-pronunciation"
+          >
+            <i className="fas fa-microphone text-primary text-sm"></i>
+          </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
               <span className="text-sm text-muted-foreground">English Word</span>
@@ -26,22 +37,22 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
             <h1 className="text-4xl font-bold text-foreground mb-6" data-testid="text-word-english">
               {word.english}
             </h1>
-            <Button 
-              variant="secondary" 
-              onClick={(e) => {
-                e.stopPropagation(); // Prevent card flip when clicking pronunciation
-                onPronunciation();
-              }}
-              data-testid="button-pronunciation"
-            >
-              <i className="fas fa-volume-up mr-2"></i>
-              Pronunciation
-            </Button>
           </CardContent>
         </Card>
 
         {/* Back of Card */}
-        <Card className="flip-card-back shadow-xl cursor-pointer" onClick={onFlip}>
+        <Card className="flip-card-back shadow-xl cursor-pointer relative" onClick={onFlip}>
+          {/* Mic icon at top right */}
+          <div 
+            className="absolute top-4 right-4 w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-primary/20 transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPronunciation();
+            }}
+            data-testid="button-pronunciation"
+          >
+            <i className="fas fa-microphone text-primary text-sm"></i>
+          </div>
           <CardContent className="p-8 text-center h-full flex flex-col justify-center">
             <div className="mb-4">
               <span className="text-sm text-muted-foreground">Bangla Meaning</span>
