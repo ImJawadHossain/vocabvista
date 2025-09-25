@@ -134,6 +134,13 @@ export default function FlashcardStudy() {
     }
   };
 
+  const handlePrevWord = () => {
+    if (currentWordIndex > 0) {
+      setCurrentWordIndex(prev => prev - 1);
+      setIsFlipped(false);
+    }
+  };
+
   const handleFlipCard = () => {
     setIsFlipped(!isFlipped);
   };
@@ -222,11 +229,12 @@ export default function FlashcardStudy() {
         <div className="flex justify-center space-x-4">
           <Button 
             variant="secondary" 
-            onClick={handleFlipCard}
-            data-testid="button-flip-card"
+            onClick={handlePrevWord}
+            disabled={currentWordIndex === 0}
+            data-testid="button-back-word"
           >
-            <i className="fas fa-sync-alt mr-2"></i>
-            Flip Card
+            <i className="fas fa-arrow-left mr-2"></i>
+            Back Word
           </Button>
           <Button 
             onClick={handleMarkAsLearned}

@@ -28,7 +28,10 @@ export default function Flashcard({ word, isFlipped, onFlip, onPronunciation }: 
             </h1>
             <Button 
               variant="secondary" 
-              onClick={onPronunciation}
+              onClick={(e) => {
+                e.stopPropagation(); // Prevent card flip when clicking pronunciation
+                onPronunciation();
+              }}
               data-testid="button-pronunciation"
             >
               <i className="fas fa-volume-up mr-2"></i>
